@@ -41,3 +41,7 @@ These are settings for the included experiments. Adjust them to the source befor
 [journal.py](journal.py) keeps a SQLite ledger, a receipt and digests of the evidence for each configuration. A restart can reuse a completed result after verifying its files. If a process stops before its files are complete, the job returns to the waiting list. The [tests](tests/test_lab.py) exercise both moments, including abrupt process exit. This module needs macOS or Linux for its file lock.
 
 The scene renderer and production databases are separate. [Aftershift Cutroom](https://github.com/ta-amps/aftershift-cutroom) covers the subsequent edit.
+
+## Review six measured scene trials
+
+Open [the offline dashboard](studies/index.html) from the downloaded repository. [Frame trials](studies/README.md) compares six pairs of real render runs. At the example limits of 5 points of gain, 0.960 structural similarity and 15% extra time, two qualify for review. [The shutter study](studies/METHOD.md) shows why reading a moving sign matters even when the score improves.

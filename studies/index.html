@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Picture Lab · Frame trials</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142e2e;background:#f3f2e9;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1200px;padding:2rem clamp(1rem,4vw,3.6rem);margin:auto}
+header,.between{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:14px;border-bottom:2px solid}small,.k,th,button,output{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.06em}
+.k,th{text-transform:uppercase}.k{color:#28655e}.dot{display:inline-block;width:13px;height:13px;background:#ef6d3f;margin-right:10px;border-radius:50%}
+h1,h2,p{margin:.4em 0}h1{font-size:clamp(38px,5vw,66px);line-height:1.03;letter-spacing:-.06em;font-weight:570}h2{font-size:26px;letter-spacing:-.04em}
+p{max-width:73ch}.lead{margin:1.6em 0}.hero{font-size:clamp(35px,5vw,60px);letter-spacing:-.06em;font-weight:560}
+.filters{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;color:#fff;background:#143632;padding:24px;border-radius:10px}
+label{display:flex;justify-content:space-between;align-items:center;gap:.5rem}output{font-size:16px;color:#b5f394}
+input{margin:18px 0 0;width:100%;accent-color:#b5f394;cursor:pointer}
+button{color:inherit;background:none;border:1px solid #85978b;padding:8px 12px;border-radius:20px;cursor:pointer}
+button:hover,button:focus-visible{background:#fff;outline:2px solid #c46625}
+.toolbar{margin:18px 0 10px}.scroll{overflow:auto}table{border-collapse:collapse;text-align:right;width:100%;font-size:15px;white-space:nowrap}
+td,th{border-bottom:1px solid #c6cec1;padding:13px 9px}th{color:#3d665e}td:first-child,th:first-child,td:last-child,th:last-child{text-align:left}
+td button{font:600 15px system-ui;border:none;padding:4px 6px;border-radius:4px;letter-spacing:0}tr.selected{background:#d8e6dc}
+td i{display:inline-block;height:6px;background:#177469;border-radius:1px;vertical-align:middle;margin-right:.5em}td span{display:inline-block;min-width:4em}
+em{font:550 13px/1.5 system-ui;font-style:normal;padding:4px 9px;border-radius:5px;background:#f6dbc5;color:#81401f}.ok{color:#144633;background:#b9ecb0}
+.detail{padding:23px;background:white;border:1px solid #d8dfd4;border-radius:10px;margin-top:24px}
+.measures{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:18px 0 25px}
+strong{display:block;font-size:22px;line-height:1.4;letter-spacing:-.04em}small{color:#51665f;letter-spacing:.01em}
+.trace{margin:8px 0;display:grid;grid-template-columns:105px 1fr 154px;align-items:center;gap:10px}
+.track{height:12px;position:relative;background:#ecefe9}.track i{position:absolute;top:0;height:100%;background:#23897c}
+.track b{position:absolute;width:2px;height:18px;top:-3px;background:#132e2c}
+footer{padding:18px 0;color:#354d46;font-size:14px}summary{cursor:pointer;font-weight:600}a{color:#135c53}
+@media(max-width:700px){main{padding-top:18px}.filters{grid-template-columns:1fr;gap:12px;padding:16px}input{margin-top:6px}.measures{grid-template-columns:1fr 1fr}.trace{grid-template-columns:1fr 1.3fr;font-size:13px}.track{grid-row:2;grid-column:1/3}.hero{font-size:34px}.lead{margin:.9em 0}.detail{padding:15px}strong{font-size:18px}}
+@media(max-width:700px){
+table{font-size:13px;white-space:normal}th,td{padding:10px 3px}
+th{font-size:10px;letter-spacing:.02em}
+tr>:nth-child(2),tr>:nth-child(3),tr>:nth-child(4),tr>:nth-child(5){display:none}
+tr>:nth-child(6){text-align:center}td button{font-size:13px;text-align:left;padding:4px}
+em{display:inline-block;padding:3px 6px;font-size:12px}td:first-child{width:45%}
+}
+</style>
+<main>
+<header><span class="k"><span class="dot"></span>Picture Lab &nbsp; / &nbsp; Frame trials</span><small>OFFLINE STUDY &nbsp; 01</small></header>
+<div class="lead between"><div><h1>What earns a retest?</h1><p>Set a quality floor and a render budget. Pick a scene to see what changed.</p></div>
+<div aria-live="polite"><div class="hero" id="count"></div><div class="k">Ready for review</div></div></div>
+<div class="filters">
+<div><label for="gain">Minimum score gain <output id="g"></output></label><input id="gain" type="range" min="0" max="18" step=".5" value="5"></div>
+<div><label for="ssim">Minimum SSIM <output id="s"></output></label><input id="ssim" type="range" min=".90" max="1" step=".001" value=".96"></div>
+<div><label for="budget">Extra render time <output id="b"></output></label><input id="budget" type="range" min="0" max="160" step="5" value="15"></div>
+</div>
+<div class="toolbar between"><small>Paired tests · elapsed native pass time · lower motion error is better</small><button id="reset">Reset limits</button></div>
+<div class="scroll"><table><thead><tr><th>Scene / test start</th><th>Width</th><th>Score gain</th><th>SSIM</th><th>Motion error</th><th>Time change</th><th>Review or hold</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="detail" id="detail"></div>
+<footer><details open><summary>Reading the results</summary>
+<p>Each row compares a baseline with its own candidate. The score combines several image and motion measures. Structural similarity (SSIM) compares a render with a denser render of the same view. Motion error compares the change in brightness over a pair of frames with the change in that dense pair.</p>
+<p>A validation loss, a source warning, increased motion error or a likely freeze always blocks review. The time slider uses elapsed time for the native test batch. A single pass can be noisy. Run three more trials on the same machine and inspect the worst cut before shipping. Keep these examples separate from a live game frame budget.</p>
+</details></footer>
+</main>
+<script>
+const studies=[{"scene":"Switchyard","width":960,"frames":{"train":[372,4059,8520,11211],"validation":[554,7132,10988],"test":[904,3748,6413,10504,13120]},"flags":0,"before":{"score":72.498554,"ssim":0.933685,"temporal":11.000343,"clip":0.002401,"delta":16.656464,"expected":16.744051,"seconds":15.041},"after":{"score":80.291838,"ssim":0.974049,"temporal":5.344448,"clip":8.8e-05,"delta":17.701085,"expected":17.611535,"seconds":16.305},"train":[70.226035,85.581713],"validation":[66.89369,81.74105]},{"scene":"Lantern Reach","width":960,"frames":{"train":[386,4133,8273,11792],"validation":[643,6429,13002],"test":[981,3864,6793,9500,12636]},"flags":0,"before":{"score":65.834682,"ssim":0.900567,"temporal":17.074879,"clip":0.011889,"delta":6.677084,"expected":6.321391,"seconds":8.605},"after":{"score":75.141262,"ssim":0.948287,"temporal":9.803948,"clip":0.007079,"delta":6.218058,"expected":5.824813,"seconds":12.463},"train":[67.649338,74.634092],"validation":[71.50054,75.43825]},{"scene":"Rain Market","width":960,"frames":{"train":[339,1167,3929,9289],"validation":[929,6646,11677],"test":[504,3792,7868,11473,14040]},"flags":0,"before":{"score":65.4781,"ssim":0.910191,"temporal":13.892278,"clip":0.000791,"delta":15.944033,"expected":15.148427,"seconds":1.193},"after":{"score":78.235786,"ssim":0.939728,"temporal":10.245945,"clip":0.000317,"delta":18.573375,"expected":18.224652,"seconds":2.884},"train":[63.755785,79.86669],"validation":[61.504383,81.612857]},{"scene":"Rain Market","width":1280,"frames":{"train":[339,1167,3929,9289],"validation":[929,6646,11677],"test":[737,2937,6123,8939,12841]},"flags":0,"before":{"score":68.975028,"ssim":0.921621,"temporal":13.170895,"clip":0.00107,"delta":16.922194,"expected":16.331707,"seconds":1.672},"after":{"score":84.107594,"ssim":0.978165,"temporal":5.357562,"clip":0.000427,"delta":17.767556,"expected":17.471879,"seconds":3.762},"train":[64.200385,85.273693],"validation":[62.227563,85.810163]},{"scene":"Undertow","width":1280,"frames":{"train":[748,4306,7903,11223],"validation":[1835,5922,11753],"test":[855,3615,6875,8273,13803]},"flags":0,"before":{"score":63.948704,"ssim":0.943068,"temporal":8.534399,"clip":0.005309,"delta":8.155657,"expected":7.994873,"seconds":2.661},"after":{"score":70.18387,"ssim":0.963227,"temporal":5.141734,"clip":0.000992,"delta":8.531714,"expected":8.436656,"seconds":4.912},"train":[67.43505,77.092055],"validation":[69.393887,74.645323]},{"scene":"Undertow","width":1280,"frames":{"train":[521,3863,8127,11267],"validation":[1907,5566,13687],"test":[504,3792,7652,11473,14040]},"flags":0,"before":{"score":63.753884,"ssim":0.946316,"temporal":7.959269,"clip":0.015799,"delta":6.866341,"expected":6.732757,"seconds":5.037},"after":{"score":70.466322,"ssim":0.967677,"temporal":4.605439,"clip":0.006916,"delta":6.848669,"expected":6.814699,"seconds":4.701},"train":[66.621808,74.113258],"validation":[66.906757,70.98157]}]
+const $=id=>document.getElementById(id)
+const fixed=(x,k=2)=>x.toFixed(k)
+const signed=(x,k=2)=>(x>0?'+':'')+fixed(x,k)
+const safe=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+let active=0
+function reasons(r){
+ const a=r.before,b=r.after,out=[]
+ if(b.score-a.score<+$('gain').value)out.push('gain')
+ if(b.ssim<+$('ssim').value)out.push('structure')
+ if(b.seconds>a.seconds*(1+$('budget').value/100))out.push('time')
+ if(b.temporal>a.temporal)out.push('motion')
+ if(b.delta<.3&&b.expected>1)out.push('freeze')
+ if(r.validation[1]<r.validation[0])out.push('validation')
+ if(r.flags)out.push('flags')
+ return out
+}
+function draw(){
+ $('g').value=fixed(+$('gain').value,1)
+ $('s').value=fixed(+$('ssim').value,3)
+ $('b').value='+'+$('budget').value+'%'
+ $('count').textContent=studies.filter(r=>!reasons(r).length).length+' / '+studies.length
+ $('rows').innerHTML=studies.map((r,i)=>{
+  const a=r.before,b=r.after,notes=reasons(r),change=b.score-a.score
+  return '<tr class="'+(i===active?'selected':'')+'"><td><button aria-pressed="'+(i===active)+'" data-row="'+i+'">'+safe(r.scene)+' · '+r.frames.test[0]+'</button></td><td>'+r.width+'</td><td><i style="width:'+Math.max(0,Math.min(70,change*4))+'px"></i><span>'+signed(change)+'</span></td><td>'+fixed(b.ssim,4)+'</td><td>'+fixed(a.temporal)+' → '+fixed(b.temporal)+'</td><td>'+signed((b.seconds/a.seconds-1)*100,1)+'%</td><td><em class="'+(notes.length?'':'ok')+'">'+(notes.join(' · ')||'Review')+'</em></td></tr>'
+ }).join('')
+ const row=studies[active],a=row.before,b=row.after
+ const cells=[['Native batch',fixed(a.seconds,3)+' → '+fixed(b.seconds,3)+' s'],['SSIM',fixed(a.ssim,4)+' → '+fixed(b.ssim,4)],['Clipped pixels',fixed(a.clip*100,3)+' → '+fixed(b.clip*100,3)+'%'],['Motion error',fixed(a.temporal)+' → '+fixed(b.temporal)]]
+ const tracks=[['Tuning',...row.train],['Validation',...row.validation],['Final test',a.score,b.score]]
+ const scale=x=>Math.max(0,Math.min(100,x))
+ $('detail').innerHTML='<div class="between"><h2>'+safe(row.scene)+' · '+row.width+' px</h2><div class="k">Before → After</div></div><div class="measures">'+cells.map(c=>'<div><small>'+c[0]+'</small><strong>'+c[1]+'</strong></div>').join('')+'</div><div class="k">Score by frame group</div>'+tracks.map(([label,x,y])=>'<div class="trace">'+label+'<div class="track"><i style="left:'+scale(Math.min(x,y))+'%;width:'+Math.abs(scale(y)-scale(x))+'%;background:'+(y>=x?'#23897c':'#d66a2c')+'"></i><b style="left:'+scale(x)+'%"></b></div><div>'+fixed(x)+' → '+fixed(y)+'</div></div>').join('')+'<small>Test frames &nbsp; '+row.frames.test.join(' · ')+' &nbsp; plus their immediate neighbors</small>'
+}
+$('rows').onclick=e=>{const target=e.target.closest('button');if(target){active=+target.dataset.row;draw();document.querySelector('[data-row="'+active+'"]').focus({preventScroll:true})}}
+for(const field of ['gain','ssim','budget'])$(field).oninput=draw
+$('reset').onclick=()=>{for(const field of ['gain','ssim','budget'])$(field).value=$(field).defaultValue;draw()}
+draw()
+</script></html>
